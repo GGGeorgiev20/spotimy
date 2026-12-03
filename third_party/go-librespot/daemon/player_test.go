@@ -939,12 +939,16 @@ func TestContextEndWithoutStationLoadsTheShownTrack(t *testing.T) {
 func TestSkipToEntry(t *testing.T) {
 	p := newTestAppPlayer(t)
 	const song = "spotify:track:3j7BhP71ROCpc9R3w9P9UE"
-	second := p.skipToEntry(song, "u2")
+	const playlist = "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M"
+	second := p.skipToEntry(playlist, song, "u2")
 	require.False(t, second(&connectpb.ContextTrack{Uri: song, Uid: "u1"}), "the first copy")
 	require.True(t, second(&connectpb.ContextTrack{Uri: song, Uid: "u2"}))
 	require.True(t, second(&connectpb.ContextTrack{Uri: "spotify:track:3CRDbSIZ4r5MsZ0YwxuEkn", Uid: "u2"}), "listed relinked")
 	require.True(t, second(&connectpb.ContextTrack{Uri: song}), "an album's entry")
-	require.True(t, p.skipToEntry(song, "")(&connectpb.ContextTrack{Uri: song, Uid: "u1"}))
+	require.True(t, p.skipToEntry(playlist, song, "")(&connectpb.ContextTrack{Uri: song, Uid: "u1"}))
+	// An artist's top track, under the uid the artist's own context gives it.
+	require.True(t, p.skipToEntry("spotify:artist:4Z8W4fKeB5YxbusRsdQVPb", song, "df6db0effb7a12f8c62e")(
+		&connectpb.ContextTrack{Uri: song, Uid: "toptrack3j7BhP71ROCpc9R3w9P9UE"}))
 }
 
 // Queueing a track with nothing loaded loads it paused, rather than dropping

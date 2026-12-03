@@ -798,7 +798,7 @@ func (p *AppPlayer) handleApiRequest(req ApiRequest) (any, error) {
 
 		var skipTo skipToFunc
 		if len(data.SkipToUri) > 0 {
-			skipTo = p.skipToEntry(data.SkipToUri, data.SkipToUid)
+			skipTo = p.skipToEntry(data.Uri, data.SkipToUri, data.SkipToUid)
 		}
 
 		// When starting at a position, load paused and seek before unpausing so
@@ -1314,8 +1314,14 @@ func (p *AppPlayer) flushState() {
 
 // skipToEntry finds the context entry a play names. A playlist's entries carry
 // the uids its listing shows, which tell copies of a track apart and find one
-// listed under a relinked uri; an album's carry none, and go by uri.
-func (p *AppPlayer) skipToEntry(uri, uid string) skipToFunc {
+// listed under a relinked uri. Other contexts go by uri: an album's entries
+// carry no uids, and an artist's carry its own ("toptrack<id>"), none of them
+// the one its page shows, so a top track matched nothing and the artist
+// played from the top.
+func (p *AppPlayer) skipToEntry(contextUri, uri, uid string) skipToFunc {
+	if !strings.HasPrefix(contextUri, "spotify:playlist:") {
+		uid = ""
+	}
 	id, err := librespot.SpotifyIdFromUri(uri)
 	if err != nil {
 		p.app.log.WithError(err).Warnf("trying to skip to invalid uri: %s", uri)
